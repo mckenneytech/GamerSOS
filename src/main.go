@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/http"
 	"os"
 	"os/signal"
 	"strings"
@@ -21,6 +22,8 @@ func init() {
 }
 
 func main() {
+	go trickHeroku()
+
 	dg, err := discordgo.New("Bot " + Token)
 	if err != nil {
 		fmt.Println("error creating Discord session,", err)
@@ -132,4 +135,12 @@ func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string)
 
 func sendMessageToChannel(s *discordgo.Session, channelID string, message string) {
 	_, _ = s.ChannelMessageSend(channelID, message)
+}
+
+func trickHeroku() {
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("Hello World!"))
+	})
+
+	http.ListenAndServe(":"+os.Getenv("PORT"), nil)
 }
