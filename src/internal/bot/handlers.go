@@ -9,6 +9,10 @@ import (
 
 func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 	// Fetch all channels in the guild
+	if v.BeforeUpdate != nil && v.BeforeUpdate.ChannelID == v.ChannelID {
+		fmt.Println(v.BeforeUpdate.ChannelID == v.ChannelID)
+		return
+	}
 	channels, _ := s.GuildChannels(v.GuildID)
 	var gamerSOSVoiceChannelID string
 
