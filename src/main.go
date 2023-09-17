@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"os/signal"
@@ -9,6 +10,7 @@ import (
 	"syscall"
 
 	"github.com/bwmarrin/discordgo"
+	"github.com/joho/godotenv"
 )
 
 var (
@@ -17,8 +19,13 @@ var (
 )
 
 func init() {
-	// Token = os.Getenv("BOT_TOKEN")
-	Token = "Fake token for testing purposes"
+	err := godotenv.Load()
+
+	if err != nil {
+		log.Fatal("Error loading .env file")
+	}
+
+	Token = os.Getenv("BOT_TOKEN")
 }
 
 func main() {
