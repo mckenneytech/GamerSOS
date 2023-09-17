@@ -5,4 +5,4 @@ services:
     build: .
     volumes:
       - .:/usr/src/app
-    command: air ./src/main.go
+    command: air ./src/cmd/bot/main.go

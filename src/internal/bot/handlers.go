@@ -1,0 +1,52 @@
+package bot
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/bwmarrin/discordgo"
+)
+
+func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
+	// Fetch all channels in the guild
+	channels, _ := s.GuildChannels(v.GuildID)
+	var gamerSOSVoiceChannelID string
+
+	// Iterate over the channels to find the Gamer SOS voice channel
+	for _, channel := range channels {
+		if channel.Name == "Gamer SOS" && channel.Type == discordgo.ChannelTypeGuildVoice {
+			gamerSOSVoiceChannelID = channel.ID
+			break
+		}
+	}
+
+	if v.ChannelID == gamerSOSVoiceChannelID {
+		// Find the role
+		role, err := FindRoleByName(s, v.GuildID, "Gamer SOS")
+		if err != nil {
+			fmt.Println("error finding role,", err)
+			return
+		}
+
+		// Ping the gamer-sos channel
+		sendMessageToGamerSOS(s, v.GuildID, fmt.Sprintf("<@&%s> <@%s> joined the Gamer SOS voice channel!", role.ID, v.UserID))
+	}
+}
+
+// Send a message to the gamer-sos channel when a message is sent with the alert code
+func MessageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
+	if m.Author.ID == BotID {
+		return
+	}
+
+	if strings.ToLower(m.Content) == "gamer sos" || strings.ToLower(m.Content) == "!g" {
+		role, err := FindRoleByName(s, m.GuildID, "Gamer SOS")
+		if err != nil {
+			fmt.Println("error finding role,", err)
+			return
+		}
+
+		// Ping the gamer-sos channel
+		sendMessageToGamerSOS(s, m.GuildID, fmt.Sprintf("Attention <@&%s> %s called a Gamer SOS!", role.ID, m.Author.Mention()))
+	}
+}
