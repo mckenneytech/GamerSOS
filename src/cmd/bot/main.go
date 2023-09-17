@@ -42,6 +42,10 @@ func trickHeroku() {
 }
 
 func getToken() string {
+	if os.Getenv("ENV") == "production" {
+		return os.Getenv("BOT_TOKEN")
+	}
+
 	err := godotenv.Load()
 
 	if err != nil {
