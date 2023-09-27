@@ -16,7 +16,7 @@ func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string)
 		sosChannel, _ = s.GuildChannelCreate(guildID, "gamer-sos", discordgo.ChannelTypeGuildText)
 	}
 
-	sendMessageToChannel(s, sosChannel.ID, message+" Testing")
+	sendMessageToChannel(s, sosChannel.ID, message)
 }
 
 func sendMessageToChannel(s *discordgo.Session, channelID string, message string) {
