@@ -2,6 +2,7 @@ package bot
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/bwmarrin/discordgo"
@@ -15,13 +16,18 @@ func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 	}
 	channels, _ := s.GuildChannels(v.GuildID)
 	var gamerSOSVoiceChannelID string
+	var justChillingVoiceChannelID string
 
 	// Iterate over the channels to find the Gamer SOS voice channel
 	for _, channel := range channels {
 		if channel.Name == "Gamer SOS" && channel.Type == discordgo.ChannelTypeGuildVoice {
 			gamerSOSVoiceChannelID = channel.ID
-			break
 		}
+
+		if channel.Name == "Just Chilling" && channel.Type == discordgo.ChannelTypeGuildVoice {
+			justChillingVoiceChannelID = channel.ID
+		}
+
 	}
 
 	if v.ChannelID == gamerSOSVoiceChannelID {
@@ -34,6 +40,18 @@ func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 
 		// Ping the gamer-sos channel
 		sendMessageToGamerSOS(s, v.GuildID, fmt.Sprintf("<@&%s> <@%s> joined the Gamer SOS voice channel!", role.ID, v.UserID))
+	}
+
+	if v.ChannelID == justChillingVoiceChannelID {
+		// send a direct message to a specified user
+		userId := os.Getenv("USER_ID_TO_NOTIFY")
+		user, err := s.User(userId)
+		if err != nil {
+			fmt.Println("error finding user,", err)
+			return
+		}
+
+		sendMessageToUser(s, user.ID, fmt.Sprintf("<@%s> joined the Just Chilling voice channel!", v.UserID))
 	}
 }
 
