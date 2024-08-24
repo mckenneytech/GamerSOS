@@ -66,7 +66,9 @@ func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 
 		var voiceChannel, _ = s.Channel(justChillingVoiceChannelID)
 		var members = voiceChannel.Members
+		fmt.Println("Members in the Just Chilling voice channel", members)
 		for _, member := range members {
+			fmt.Println("Checking member ID", member.UserID)
 			if member.UserID == userId {
 				fmt.Println("Desired user is already in the Just Chilling voice channel")
 				return
