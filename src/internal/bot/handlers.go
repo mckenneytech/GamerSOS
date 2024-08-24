@@ -64,6 +64,15 @@ func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 			return
 		}
 
+		var voiceChannel, _ = s.Channel(justChillingVoiceChannelID)
+		var members = voiceChannel.Members
+		for _, member := range members {
+			if member.UserID == userId {
+				fmt.Println("Desired user is already in the Just Chilling voice channel")
+				return
+			}
+		}
+
 		// Send a message to the user
 		fmt.Println("Sending message to user")
 		sendMessageToUser(s, user.ID, fmt.Sprintf("<@%s> joined the Just Chilling voice channel!", v.UserID))
