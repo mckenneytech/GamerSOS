@@ -8,6 +8,8 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
+var respondedUsers map[string]bool
+
 func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 	fmt.Print("Received voice state update")
 
@@ -45,7 +47,7 @@ func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 
 		// Ping the gamer-sos channel
 		fmt.Println("Sending message to gamer-sos")
-		sendMessageToGamerSOS(s, v.GuildID, fmt.Sprintf("<@&%s> <@%s> joined the Gamer SOS voice channel!", role.ID, v.UserID))
+		SendUpTheFlare(s, v.GuildID, fmt.Sprintf("<@&%s> <@%s> joined the Gamer SOS voice channel!", role.ID, v.UserID))
 	}
 
 	if v.ChannelID == justChillingVoiceChannelID {
@@ -84,11 +86,31 @@ func MessageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 
 		// Ping the gamer-sos channel
 		fmt.Println("Sending message to gamer-sos")
-		sendMessageToGamerSOS(s, m.GuildID, fmt.Sprintf("Attention <@&%s> %s called a Gamer SOS!", role.ID, m.Author.Mention()))
+		SendUpTheFlare(s, m.GuildID, fmt.Sprintf("Attention <@&%s> %s called a Gamer SOS!", role.ID, m.Author.Mention()))
 	}
 }
 
+func SendUpTheFlare(s *discordgo.Session, guildID string, message string) {
+	fmt.Println("Starting a new SOS call")
+
+	respondedUsers = make(map[string]bool)
+
+	role, err := FindRoleByName(s, guildID, "Gamer SOS")
+	if err != nil {
+		fmt.Println("error finding role,", err)
+		return
+	}
+
+	// Ping the gamer-sos channel
+	fmt.Println("Sending message to gamer-sos")
+	sendMessageToGamerSOS(s, guildID, fmt.Sprintf("Attention <@&%s> %s", role.ID, message))
+}
+
 func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	if respondedUsers == nil {
+		respondedUsers = make(map[string]bool)
+	}
+
 	fmt.Println("Received interaction")
 	fmt.Println(i.Type)
 	if i.Type == discordgo.InteractionMessageComponent {
@@ -101,27 +123,54 @@ func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 
 		switch data.CustomID {
 		case "accept":
-			response = "is joining the game!"
+			respondedUsers[userID] = true
 		case "reject":
-			response = "can't make it."
+			respondedUsers[userID] = false
 		}
 
 		// Update the message with the user's response
-		content := i.Message.Content + fmt.Sprintf("\n<@%s> %s", userID, response)
-		_, err := s.ChannelMessageEdit(i.ChannelID, i.Message.ID, content)
-		if err != nil {
-			fmt.Println("Error editing message:", err)
-		}
+		content := updateMessageContent(i.Message.Content + "\n" + fmt.Sprintf("<@%s> %s", userID, response))
 
 		// Acknowledge the interaction
-		err = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+		err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 			Type: discordgo.InteractionResponseUpdateMessage,
 			Data: &discordgo.InteractionResponseData{
-				Content: content,
+				Content:    content,
+				Components: i.Message.Components,
 			},
 		})
 		if err != nil {
 			fmt.Println("Error responding to interaction:", err)
 		}
 	}
+}
+
+func updateMessageContent(originalContent string) string {
+	// Split the original content to separate the SOS call from responses
+	parts := strings.SplitN(originalContent, "\n", 2)
+	sosCall := parts[0]
+
+	// Generate the updated response summary
+	var joining, cantMakeIt []string
+	for userID, accepted := range respondedUsers {
+		if accepted {
+			joining = append(joining, fmt.Sprintf("<@%s>", userID))
+		} else {
+			cantMakeIt = append(cantMakeIt, fmt.Sprintf("<@%s>", userID))
+		}
+	}
+
+	var joiningReponses, cantMakeItResponses string
+	if len(joining) != 0 {
+		joiningReponses = fmt.Sprintf("Joining: %s\n", strings.Join(joining, ", "))
+	}
+
+	if len(cantMakeIt) != 0 {
+		cantMakeItResponses = fmt.Sprintf("Can't make it: %s\n", strings.Join(cantMakeIt, ", "))
+	}
+
+	responses := fmt.Sprintf("%s%s", joiningReponses, cantMakeItResponses)
+
+	// Combine the original SOS call with the updated responses
+	return fmt.Sprintf("%s\n\n%s", sosCall, responses)
 }
