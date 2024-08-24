@@ -1,0 +1,6 @@
+BOT_TOKEN=<Bot token from Discord Developer Dashboard>
+BOT_PERMS=269487152
+
+CLIENT_ID=<Bot ID from Discord Developer Dashboard>
+CLIENT_SECRET=<Bot secret from Discord Developer Dashboard>
+INVITE_URL='https://discord.com/oauth2/authorize?client_id=<Bot ID from Discord Developer Dashboard>&permissions=269487152&scope=bot'
