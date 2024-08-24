@@ -12,11 +12,13 @@ func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string)
 	channels, _ := s.GuildChannels(guildID)
 	for _, channel := range channels {
 		if channel.Name == "gamer-sos" {
+			fmt.Println("Found gamer-sos channel")
 			sosChannel = channel
 			break
 		}
 	}
 	if sosChannel == nil {
+		fmt.Println("Creating gamer-sos channel")
 		sosChannel, _ = s.GuildChannelCreate(guildID, "gamer-sos", discordgo.ChannelTypeGuildText)
 	}
 
@@ -24,7 +26,38 @@ func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string)
 }
 
 func sendMessageToChannel(s *discordgo.Session, channelID string, message string) {
-	_, _ = s.ChannelMessageSend(channelID, message)
+	fmt.Printf("Sending \"%s\" to %s\n", message, channelID)
+
+	interactableMessage := &discordgo.MessageSend{
+		Content: message,
+		Components: []discordgo.MessageComponent{
+			discordgo.ActionsRow{
+				Components: []discordgo.MessageComponent{
+					discordgo.Button{
+						Label:    "I'm in!",
+						Style:    discordgo.SuccessButton,
+						CustomID: "accept",
+						Emoji: discordgo.ComponentEmoji{
+							Name: "🎮",
+						},
+					},
+					discordgo.Button{
+						Label:    "Can't make it",
+						Style:    discordgo.DangerButton,
+						CustomID: "reject",
+						Emoji: discordgo.ComponentEmoji{
+							Name: "❌",
+						},
+					},
+				},
+			},
+		},
+	}
+
+	_, err := s.ChannelMessageSendComplex(channelID, interactableMessage)
+	if err != nil {
+		fmt.Println("Error sending message:", err)
+	}
 }
 
 func sendMessageToUser(s *discordgo.Session, userID string, message string) {

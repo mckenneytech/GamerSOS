@@ -13,11 +13,13 @@ import (
 )
 
 func main() {
+	fmt.Println("Starting bot...")
 	go trickHeroku()
 
 	dg := bot.SetupBot(getToken())
 	dg.AddHandler(bot.MessageCreate)
 	dg.AddHandler(bot.VoiceStateUpdate)
+	dg.AddHandler(bot.InteractionCreate)
 
 	err := dg.Open()
 	if err != nil {
