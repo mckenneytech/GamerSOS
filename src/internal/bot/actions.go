@@ -46,7 +46,7 @@ func sendMessageToChannel(s *discordgo.Session, channelID string, message string
 						Style:    discordgo.DangerButton,
 						CustomID: "reject",
 						Emoji: discordgo.ComponentEmoji{
-							Name: "❌",
+							Name: "😿",
 						},
 					},
 				},
