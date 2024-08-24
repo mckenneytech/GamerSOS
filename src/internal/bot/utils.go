@@ -20,3 +20,18 @@ func FindRoleByName(s *discordgo.Session, guildID string, name string) (*discord
 
 	return nil, fmt.Errorf("role not found")
 }
+
+func FindChannelByName(s *discordgo.Session, guildID string, name string) (*discordgo.Channel, error) {
+	channels, err := s.GuildChannels(guildID)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, channel := range channels {
+		if channel.Name == name {
+			return channel, nil
+		}
+	}
+
+	return nil, fmt.Errorf("channel not found")
+}

@@ -6,7 +6,7 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string) {
+func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string) *discordgo.Message {
 	// Find or create the 'gamer-sos' channel
 	var sosChannel *discordgo.Channel
 	channels, _ := s.GuildChannels(guildID)
@@ -22,10 +22,10 @@ func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string)
 		sosChannel, _ = s.GuildChannelCreate(guildID, "gamer-sos", discordgo.ChannelTypeGuildText)
 	}
 
-	sendMessageToChannel(s, sosChannel.ID, message)
+	return sendMessageToChannel(s, sosChannel.ID, message)
 }
 
-func sendMessageToChannel(s *discordgo.Session, channelID string, message string) {
+func sendMessageToChannel(s *discordgo.Session, channelID string, message string) *discordgo.Message {
 	fmt.Printf("Sending \"%s\" to %s\n", message, channelID)
 
 	interactableMessage := &discordgo.MessageSend{
@@ -54,10 +54,12 @@ func sendMessageToChannel(s *discordgo.Session, channelID string, message string
 		},
 	}
 
-	_, err := s.ChannelMessageSendComplex(channelID, interactableMessage)
+	chatMessage, err := s.ChannelMessageSendComplex(channelID, interactableMessage)
 	if err != nil {
 		fmt.Println("Error sending message:", err)
 	}
+
+	return chatMessage
 }
 
 func sendMessageToUser(s *discordgo.Session, userID string, message string) {

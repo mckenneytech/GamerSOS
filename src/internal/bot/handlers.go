@@ -9,79 +9,38 @@ import (
 )
 
 var respondedUsers map[string]bool
+var currentSOSMessageID *discordgo.Message
 
 func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 	fmt.Print("Received voice state update")
 
 	// Fetch all channels in the guild
 	if v.BeforeUpdate != nil && v.BeforeUpdate.ChannelID == v.ChannelID {
-		fmt.Println(v.BeforeUpdate.ChannelID == v.ChannelID)
+		fmt.Println("User moved to the same channel, skipping")
 		return
 	}
-	channels, _ := s.GuildChannels(v.GuildID)
-	var gamerSOSVoiceChannelID string
-	var justChillingVoiceChannelID string
 
-	// Iterate over the channels to find the Gamer SOS voice channel
-	for _, channel := range channels {
-		if channel.Name == "Gamer SOS" && channel.Type == discordgo.ChannelTypeGuildVoice {
-			gamerSOSVoiceChannelID = channel.ID
-			fmt.Println("Gamer SOS voice channel ID", gamerSOSVoiceChannelID)
-		}
-
-		if channel.Name == "Just Chilling" && channel.Type == discordgo.ChannelTypeGuildVoice {
-			justChillingVoiceChannelID = channel.ID
-			fmt.Println("Just Chilling voice channel ID", justChillingVoiceChannelID)
-		}
-
+	gamerSOSVoiceChannel, err := FindChannelByName(s, v.GuildID, "Gamer SOS")
+	if err != nil {
+		fmt.Println("error finding gamer SOS channel,", err)
+		return
+	}
+	justChillingVoiceChannel, err := FindChannelByName(s, v.GuildID, "Just Chilling")
+	if err != nil {
+		fmt.Println("error finding Just Chilling channel,", err)
+		return
 	}
 
-	if v.ChannelID == gamerSOSVoiceChannelID {
-		fmt.Println("Someone joined the Gamer SOS voice channel")
-		// Find the role
-		role, err := FindRoleByName(s, v.GuildID, "Gamer SOS")
-		if err != nil {
-			fmt.Println("error finding role,", err)
-			return
-		}
-
-		// Ping the gamer-sos channel
-		fmt.Println("Sending message to gamer-sos")
-		SendUpTheFlare(s, v.GuildID, fmt.Sprintf("<@&%s> <@%s> joined the Gamer SOS voice channel!", role.ID, v.UserID))
+	if v.ChannelID == gamerSOSVoiceChannel.ID {
+		handleGamerSOSVoiceChannelUpdate(s, v)
 	}
 
-	if v.ChannelID == justChillingVoiceChannelID {
-		fmt.Println("Someone joined the Just Chilling voice channel")
-		userId := os.Getenv("USER_ID_TO_NOTIFY")
-		user, err := s.User(userId)
-		if err != nil {
-			fmt.Println("error finding user,", err)
-			return
-		}
-
-		if v.UserID == userId {
-			fmt.Println(userId + " joined the Just Chilling voice channel")
-			return
-		}
-
-		var voiceChannel, _ = s.Channel(justChillingVoiceChannelID)
-		var members = voiceChannel.Members
-		fmt.Println("Members in the Just Chilling voice channel", members)
-		for _, member := range members {
-			fmt.Println("Checking member ID", member.UserID)
-			if member.UserID == userId {
-				fmt.Println("Desired user is already in the Just Chilling voice channel")
-				return
-			}
-		}
-
-		// Send a message to the user
-		fmt.Println("Sending message to user")
-		sendMessageToUser(s, user.ID, fmt.Sprintf("<@%s> joined the Just Chilling voice channel!", v.UserID))
+	if v.ChannelID == justChillingVoiceChannel.ID {
+		handleJustChillingVoiceChannelUpdate(s, v, justChillingVoiceChannel)
 	}
 }
 
-// Send a message to the gamer-sos channel when a message is sent with the alert code
+// Check if the message is a Gamer SOS call
 func MessageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 	if m.Author.ID == BotID {
 		return
@@ -97,33 +56,30 @@ func MessageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 
 		// Ping the gamer-sos channel
 		fmt.Println("Sending message to gamer-sos")
-		SendUpTheFlare(s, m.GuildID, fmt.Sprintf("Attention <@&%s> %s called a Gamer SOS!", role.ID, m.Author.Mention()))
+		sendUpTheFlare(s, m.GuildID, fmt.Sprintf("Attention <@&%s> %s called a Gamer SOS!", role.ID, m.Author.Mention()))
 	}
-}
-
-func SendUpTheFlare(s *discordgo.Session, guildID string, message string) {
-	fmt.Println("Starting a new SOS call")
-
-	respondedUsers = make(map[string]bool)
-
-	role, err := FindRoleByName(s, guildID, "Gamer SOS")
-	if err != nil {
-		fmt.Println("error finding role,", err)
-		return
-	}
-
-	// Ping the gamer-sos channel
-	fmt.Println("Sending message to gamer-sos")
-	sendMessageToGamerSOS(s, guildID, fmt.Sprintf("Attention <@&%s> %s", role.ID, message))
 }
 
 func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	fmt.Println("Received interaction ", i.Type)
+
 	if respondedUsers == nil {
 		respondedUsers = make(map[string]bool)
 	}
+	if currentSOSMessageID == nil {
+		currentSOSMessageID = &discordgo.Message{}
+	}
+	if currentSOSMessageID.ID != i.Message.ID {
+		fmt.Println("Ignoring interaction for old message")
+		err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseDeferredMessageUpdate,
+		})
+		if err != nil {
+			fmt.Println("Error responding to interaction:", err)
+		}
+		return
+	}
 
-	fmt.Println("Received interaction")
-	fmt.Println(i.Type)
 	if i.Type == discordgo.InteractionMessageComponent {
 		fmt.Println("Received message component interaction")
 		// Handle button clicks
@@ -156,6 +112,22 @@ func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 }
 
+func sendUpTheFlare(s *discordgo.Session, guildID string, message string) {
+	fmt.Println("Starting a new SOS call")
+
+	respondedUsers = make(map[string]bool)
+
+	role, err := FindRoleByName(s, guildID, "Gamer SOS")
+	if err != nil {
+		fmt.Println("error finding role,", err)
+		return
+	}
+
+	// Ping the gamer-sos channel
+	fmt.Println("Sending message to gamer-sos")
+	currentSOSMessageID = sendMessageToGamerSOS(s, guildID, fmt.Sprintf("Attention <@&%s> %s", role.ID, message))
+}
+
 func updateMessageContent(originalContent string) string {
 	// Split the original content to separate the SOS call from responses
 	parts := strings.SplitN(originalContent, "\n", 2)
@@ -184,4 +156,45 @@ func updateMessageContent(originalContent string) string {
 
 	// Combine the original SOS call with the updated responses
 	return fmt.Sprintf("%s\n\n%s", sosCall, responses)
+}
+
+func handleGamerSOSVoiceChannelUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
+	fmt.Println("Someone joined the Gamer SOS voice channel")
+
+	role, err := FindRoleByName(s, v.GuildID, "Gamer SOS")
+	if err != nil {
+		fmt.Println("error finding role,", err)
+		return
+	}
+
+	fmt.Println("Sending message to gamer-sos")
+	sendUpTheFlare(s, v.GuildID, fmt.Sprintf("<@&%s> <@%s> joined the Gamer SOS voice channel!", role.ID, v.UserID))
+}
+
+func handleJustChillingVoiceChannelUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate, justChillingVoiceChannel *discordgo.Channel) {
+	fmt.Println("Someone joined the Just Chilling voice channel")
+	userId := os.Getenv("USER_ID_TO_NOTIFY")
+	user, err := s.User(userId)
+	if err != nil {
+		fmt.Println("error finding user,", err)
+		return
+	}
+
+	if v.UserID == userId {
+		fmt.Println(userId + " joined the Just Chilling voice channel, skipping")
+		return
+	}
+
+	var members = justChillingVoiceChannel.Members
+	fmt.Println("Members in the Just Chilling voice channel", members)
+	for _, member := range members {
+		fmt.Println("Checking member ID", member.UserID)
+		if member.UserID == userId {
+			fmt.Println(userId + " is already in the Just Chilling voice channel")
+			return
+		}
+	}
+
+	fmt.Println("Sending message to " + userId)
+	sendMessageToUser(s, user.ID, fmt.Sprintf("<@%s> joined the Just Chilling voice channel!", v.UserID))
 }
