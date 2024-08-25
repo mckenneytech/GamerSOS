@@ -8,18 +8,9 @@ import (
 
 func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string) *discordgo.Message {
 	// Find or create the 'gamer-sos' channel
-	var sosChannel *discordgo.Channel
-	channels, _ := s.GuildChannels(guildID)
-	for _, channel := range channels {
-		if channel.Name == "gamer-sos" {
-			fmt.Println("Found gamer-sos channel")
-			sosChannel = channel
-			break
-		}
-	}
-	if sosChannel == nil {
-		fmt.Println("Creating gamer-sos channel")
-		sosChannel, _ = s.GuildChannelCreate(guildID, "gamer-sos", discordgo.ChannelTypeGuildText)
+	sosChannel, err := FindOrCreateTextChannelByName(s, guildID, "gamer-sos")
+	if err != nil {
+		fmt.Println("Error finding or creating gamer-sos channel:", err)
 	}
 
 	return sendMessageToChannel(s, sosChannel.ID, message)

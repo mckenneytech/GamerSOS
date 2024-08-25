@@ -21,7 +21,7 @@ func FindRoleByName(s *discordgo.Session, guildID string, name string) (*discord
 	return nil, fmt.Errorf("role not found")
 }
 
-func FindChannelByName(s *discordgo.Session, guildID string, name string) (*discordgo.Channel, error) {
+func FindOrCreateVoiceChannelByName(s *discordgo.Session, guildID string, name string) (*discordgo.Channel, error) {
 	channels, err := s.GuildChannels(guildID)
 	if err != nil {
 		return nil, err
@@ -33,5 +33,20 @@ func FindChannelByName(s *discordgo.Session, guildID string, name string) (*disc
 		}
 	}
 
-	return nil, fmt.Errorf("channel not found")
+	return s.GuildChannelCreate(guildID, name, discordgo.ChannelTypeGuildVoice)
+}
+
+func FindOrCreateTextChannelByName(s *discordgo.Session, guildID string, name string) (*discordgo.Channel, error) {
+	channels, err := s.GuildChannels(guildID)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, channel := range channels {
+		if channel.Name == name {
+			return channel, nil
+		}
+	}
+
+	return s.GuildChannelCreate(guildID, name, discordgo.ChannelTypeGuildText)
 }

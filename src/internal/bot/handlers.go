@@ -20,12 +20,12 @@ func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 		return
 	}
 
-	gamerSOSVoiceChannel, err := FindChannelByName(s, v.GuildID, "Gamer SOS")
+	gamerSOSVoiceChannel, err := FindOrCreateVoiceChannelByName(s, v.GuildID, "Gamer SOS")
 	if err != nil {
 		fmt.Println("error finding gamer SOS channel,", err)
 		return
 	}
-	justChillingVoiceChannel, err := FindChannelByName(s, v.GuildID, "Just Chilling")
+	justChillingVoiceChannel, err := FindOrCreateVoiceChannelByName(s, v.GuildID, "Just Chilling")
 	if err != nil {
 		fmt.Println("error finding Just Chilling channel,", err)
 		return
