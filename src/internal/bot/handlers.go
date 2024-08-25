@@ -8,8 +8,7 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-var respondedUsers map[string]bool
-var currentSOSMessageID *discordgo.Message
+var respondedUsers map[string]map[string]bool = make(map[string]map[string]bool)
 var commandHandlers = map[string]func(s *discordgo.Session, i *discordgo.InteractionCreate){
 	"gamer-sos": func(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
@@ -76,22 +75,9 @@ func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		return
 	}
 
-	if respondedUsers == nil {
-		respondedUsers = make(map[string]bool)
-	}
-	if currentSOSMessageID == nil {
-		currentSOSMessageID = &discordgo.Message{}
-	}
-
-	if currentSOSMessageID.ID != i.Message.ID {
-		fmt.Println("Ignoring interaction for old message")
-		err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
-			Type: discordgo.InteractionResponseDeferredMessageUpdate,
-		})
-		if err != nil {
-			fmt.Println("Error responding to interaction:", err)
-		}
-		return
+	if _, ok := respondedUsers[i.Message.ID]; !ok {
+		// add the message to the map
+		respondedUsers[i.Message.ID] = make(map[string]bool)
 	}
 
 	if i.Type == discordgo.InteractionMessageComponent {
@@ -105,13 +91,13 @@ func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 
 		switch data.CustomID {
 		case "accept":
-			respondedUsers[userID] = true
+			respondedUsers[i.Message.ID][userID] = true
 		case "reject":
-			respondedUsers[userID] = false
+			respondedUsers[i.Message.ID][userID] = false
 		}
 
 		// Update the message with the user's response
-		content := updateMessageContent(i.Message.Content + "\n" + fmt.Sprintf("<@%s> %s", userID, response))
+		content := updateMessageContent(i.Message.ID, i.Message.Content+"\n"+fmt.Sprintf("<@%s> %s", userID, response))
 
 		// Acknowledge the interaction
 		err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
@@ -160,8 +146,6 @@ func CommandCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 func sendUpTheFlare(s *discordgo.Session, guildID string, message string) {
 	fmt.Println("Starting a new SOS call")
 
-	respondedUsers = make(map[string]bool)
-
 	role, err := FindRoleByName(s, guildID, "Gamer SOS")
 	if err != nil {
 		fmt.Println("error finding role,", err)
@@ -170,17 +154,17 @@ func sendUpTheFlare(s *discordgo.Session, guildID string, message string) {
 
 	// Ping the gamer-sos channel
 	fmt.Println("Sending message to gamer-sos")
-	currentSOSMessageID = sendMessageToGamerSOS(s, guildID, fmt.Sprintf("%s <@&%s>", message, role.ID))
+	sendMessageToGamerSOS(s, guildID, fmt.Sprintf("%s <@&%s>", message, role.ID))
 }
 
-func updateMessageContent(originalContent string) string {
+func updateMessageContent(messageID string, originalContent string) string {
 	// Split the original content to separate the SOS call from responses
 	parts := strings.SplitN(originalContent, "\n", 2)
 	sosCall := parts[0]
 
 	// Generate the updated response summary
 	var joining, cantMakeIt []string
-	for userID, accepted := range respondedUsers {
+	for userID, accepted := range respondedUsers[messageID] {
 		if accepted {
 			joining = append(joining, fmt.Sprintf("<@%s>", userID))
 		} else {
