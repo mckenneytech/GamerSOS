@@ -13,12 +13,6 @@ func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string)
 		fmt.Println("Error finding or creating gamer-sos channel:", err)
 	}
 
-	return sendMessageToChannel(s, sosChannel.ID, message)
-}
-
-func sendMessageToChannel(s *discordgo.Session, channelID string, message string) *discordgo.Message {
-	fmt.Printf("Sending \"%s\" to %s\n", message, channelID)
-
 	interactableMessage := &discordgo.MessageSend{
 		Content: message,
 		Components: []discordgo.MessageComponent{
@@ -45,7 +39,13 @@ func sendMessageToChannel(s *discordgo.Session, channelID string, message string
 		},
 	}
 
-	chatMessage, err := s.ChannelMessageSendComplex(channelID, interactableMessage)
+	return sendMessageToChannel(s, sosChannel.ID, interactableMessage)
+}
+
+func sendMessageToChannel(s *discordgo.Session, channelID string, richMessage *discordgo.MessageSend) *discordgo.Message {
+	fmt.Printf("Sending \"%s\" to %s\n", richMessage.Content, channelID)
+
+	chatMessage, err := s.ChannelMessageSendComplex(channelID, richMessage)
 	if err != nil {
 		fmt.Println("Error sending message:", err)
 	}
@@ -55,7 +55,7 @@ func sendMessageToChannel(s *discordgo.Session, channelID string, message string
 
 func sendMessageToUser(s *discordgo.Session, userID string, message string) {
 	channel, _ := s.UserChannelCreate(userID)
-	fmt.Println("Sending message to user", userID)
-	fmt.Println("Channel ID", channel.ID)
+	fmt.Println("Sending message to user ", userID)
+	fmt.Println("Channel ID ", channel.ID)
 	_, _ = s.ChannelMessageSend(channel.ID, message)
 }

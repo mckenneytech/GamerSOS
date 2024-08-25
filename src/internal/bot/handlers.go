@@ -48,20 +48,20 @@ func MessageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 
 	if strings.ToLower(m.Content) == "gamer sos" || strings.ToLower(m.Content) == "!g" {
 		fmt.Println("Gamer SOS message received")
-		role, err := FindRoleByName(s, m.GuildID, "Gamer SOS")
-		if err != nil {
-			fmt.Println("error finding role,", err)
-			return
-		}
 
 		// Ping the gamer-sos channel
 		fmt.Println("Sending message to gamer-sos")
-		sendUpTheFlare(s, m.GuildID, fmt.Sprintf("Attention <@&%s> %s called a Gamer SOS!", role.ID, m.Author.Mention()))
+		sendUpTheFlare(s, m.GuildID, fmt.Sprintf("%s called a Gamer SOS!", m.Author.Mention()))
 	}
 }
 
 func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	fmt.Println("Received interaction ", i.Type)
+
+	if i.Type == discordgo.InteractionApplicationCommand {
+		CommandCreate(s, i)
+		return
+	}
 
 	if respondedUsers == nil {
 		respondedUsers = make(map[string]bool)
@@ -69,6 +69,7 @@ func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	if currentSOSMessageID == nil {
 		currentSOSMessageID = &discordgo.Message{}
 	}
+
 	if currentSOSMessageID.ID != i.Message.ID {
 		fmt.Println("Ignoring interaction for old message")
 		err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
@@ -82,6 +83,7 @@ func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 
 	if i.Type == discordgo.InteractionMessageComponent {
 		fmt.Println("Received message component interaction")
+
 		// Handle button clicks
 		data := i.MessageComponentData()
 		userID := i.Member.User.ID
@@ -112,6 +114,36 @@ func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 }
 
+func CommandCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	fmt.Println("Received command ", i.ApplicationCommandData().Name)
+
+	switch i.ApplicationCommandData().Name {
+	case "gamer-sos":
+		fmt.Println("Gamer SOS command received")
+
+		if i.ApplicationCommandData().Options[0].StringValue() == "now" || i.ApplicationCommandData().Options[0].StringValue() == "" {
+			// Ping the gamer-sos channel
+			fmt.Println("Sending message to gamer-sos")
+			sendUpTheFlare(s, i.GuildID, fmt.Sprintf("%s called a Gamer SOS!", i.Member.Mention()))
+			return
+		}
+
+		if i.ApplicationCommandData().Options[0].StringValue() == "tonight" {
+			// Schedule the SOS for tonight
+			fmt.Println("Scheduling SOS for tonight")
+			sendUpTheFlare(s, i.GuildID, fmt.Sprintf("%s wants to game tonight!", i.Member.Mention()))
+			return
+		}
+
+		if i.ApplicationCommandData().Options[0].StringValue() == "tomorrow" {
+			// Schedule the SOS for tomorrow
+			fmt.Println("Scheduling SOS for tomorrow")
+			sendUpTheFlare(s, i.GuildID, fmt.Sprintf("%s wants to game tomorrow!", i.Member.Mention()))
+			return
+		}
+	}
+}
+
 func sendUpTheFlare(s *discordgo.Session, guildID string, message string) {
 	fmt.Println("Starting a new SOS call")
 
@@ -125,7 +157,7 @@ func sendUpTheFlare(s *discordgo.Session, guildID string, message string) {
 
 	// Ping the gamer-sos channel
 	fmt.Println("Sending message to gamer-sos")
-	currentSOSMessageID = sendMessageToGamerSOS(s, guildID, fmt.Sprintf("Attention <@&%s> %s", role.ID, message))
+	currentSOSMessageID = sendMessageToGamerSOS(s, guildID, fmt.Sprintf("%s <@&%s>", message, role.ID))
 }
 
 func updateMessageContent(originalContent string) string {
@@ -161,14 +193,8 @@ func updateMessageContent(originalContent string) string {
 func handleGamerSOSVoiceChannelUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 	fmt.Println("Someone joined the Gamer SOS voice channel")
 
-	role, err := FindRoleByName(s, v.GuildID, "Gamer SOS")
-	if err != nil {
-		fmt.Println("error finding role,", err)
-		return
-	}
-
 	fmt.Println("Sending message to gamer-sos")
-	sendUpTheFlare(s, v.GuildID, fmt.Sprintf("<@&%s> <@%s> joined the Gamer SOS voice channel!", role.ID, v.UserID))
+	sendUpTheFlare(s, v.GuildID, fmt.Sprintf("<@%s> joined the Gamer SOS voice channel!", v.UserID))
 }
 
 func handleJustChillingVoiceChannelUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate, justChillingVoiceChannel *discordgo.Channel) {

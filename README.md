@@ -6,7 +6,7 @@ GamerSOS is a revolutionary app designed to connect gamers in times of need. Whe
 
 ## Usage
 
-GamerSOS supports automatic SOS pings when someone joins the designated SOS voice channel. It also supports manual SOS pings with the `!g` command or just by typing `Gamer SOS` in any channel. The bot will then send a message to the designated SOS channel alerting anyone with the `Gamer SOS` role that the Gamer SOS flare has been activated, with buttons to join or decline. Your server needs a role named `Gamer SOS` for the ping to work.
+GamerSOS supports automatic SOS pings when someone joins the designated SOS voice channel. It also supports manual SOS pings with the `!g` command or just by typing `Gamer SOS` in any channel. The `/gamer-sos` command does the same and can also call for a game tonight or tomorrow. The bot will then send a message to the designated SOS channel alerting anyone with the `Gamer SOS` role that the Gamer SOS flare has been activated, with buttons to join or decline. Your server needs a role named `Gamer SOS` for the ping to work.
 
 ## Installation
 
