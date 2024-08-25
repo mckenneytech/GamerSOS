@@ -10,6 +10,16 @@ import (
 
 var respondedUsers map[string]bool
 var currentSOSMessageID *discordgo.Message
+var commandHandlers = map[string]func(s *discordgo.Session, i *discordgo.InteractionCreate){
+	"gamer-sos": func(s *discordgo.Session, i *discordgo.InteractionCreate) {
+		s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseChannelMessageWithSource,
+			Data: &discordgo.InteractionResponseData{
+				Content: "Sending a gamer SOS...",
+			},
+		})
+	},
+}
 
 func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 	fmt.Print("Received voice state update")
@@ -59,6 +69,9 @@ func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	fmt.Println("Received interaction ", i.Type)
 
 	if i.Type == discordgo.InteractionApplicationCommand {
+		if h, ok := commandHandlers[i.ApplicationCommandData().Name]; ok {
+			h(s, i)
+		}
 		CommandCreate(s, i)
 		return
 	}

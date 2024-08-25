@@ -43,17 +43,6 @@ var (
 			},
 		},
 	}
-
-	commandHandlers = map[string]func(s *discordgo.Session, i *discordgo.InteractionCreate){
-		"gamer-sos": func(s *discordgo.Session, i *discordgo.InteractionCreate) {
-			s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
-				Type: discordgo.InteractionResponseChannelMessageWithSource,
-				Data: &discordgo.InteractionResponseData{
-					Content: "Sending a gamer SOS...",
-				},
-			})
-		},
-	}
 )
 
 func main() {
@@ -64,11 +53,6 @@ func main() {
 	dg.AddHandler(bot.MessageCreate)
 	dg.AddHandler(bot.VoiceStateUpdate)
 	dg.AddHandler(bot.InteractionCreate)
-	dg.AddHandler(func(s *discordgo.Session, i *discordgo.InteractionCreate) {
-		if h, ok := commandHandlers[i.ApplicationCommandData().Name]; ok {
-			h(s, i)
-		}
-	})
 
 	err := dg.Open()
 	if err != nil {
