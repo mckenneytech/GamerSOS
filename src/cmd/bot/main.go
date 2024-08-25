@@ -78,22 +78,30 @@ func main() {
 
 	fmt.Println("Bot is now running. Press CTRL-C to exit.")
 
-	log.Println("Adding commands...")
-	registeredCommands := make([]*discordgo.ApplicationCommand, len(commands))
-	for i, v := range commands {
-		cmd, err := dg.ApplicationCommandCreate(dg.State.User.ID, dg.State.Guilds[len(dg.State.Guilds)-1].ID, v)
-		if err != nil {
-			log.Panicf("Cannot create '%v' command: %v", v.Name, err)
-		}
-		registeredCommands[i] = cmd
+	for _, guild := range dg.State.Guilds {
+		fmt.Println("Registering commands for guild", guild.ID)
+		registerCommandsForGuild(dg.State.User.ID, guild.ID, dg)
+		fmt.Println("Commands registered for guild", guild.ID)
 	}
-	log.Println("Commands added successfully.")
 
 	sc := make(chan os.Signal, 1)
 	signal.Notify(sc, syscall.SIGINT, syscall.SIGTERM, os.Interrupt, syscall.SIGTERM)
 	<-sc
 
 	_ = dg.Close()
+}
+
+func registerCommandsForGuild(userID string, guildID string, dg *discordgo.Session) []*discordgo.ApplicationCommand {
+	registeredCommands := make([]*discordgo.ApplicationCommand, len(commands))
+
+	for _, command := range commands {
+		_, err := dg.ApplicationCommandCreate(userID, guildID, command)
+		if err != nil {
+			fmt.Println("Error creating command:", err)
+		}
+	}
+
+	return registeredCommands
 }
 
 func trickHeroku() {
