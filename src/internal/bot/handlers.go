@@ -9,6 +9,7 @@ import (
 )
 
 var respondedUsers map[string]map[string]bool = make(map[string]map[string]bool)
+var tenMostRecentMessages []string = make([]string, 10)
 var commandHandlers = map[string]func(s *discordgo.Session, i *discordgo.InteractionCreate){
 	"gamer-sos": func(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
@@ -76,8 +77,8 @@ func InteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	}
 
 	if _, ok := respondedUsers[i.Message.ID]; !ok {
-		// add the message to the map
-		respondedUsers[i.Message.ID] = make(map[string]bool)
+		// generate respondedUsers from message
+		respondedUsers[i.Message.ID] = generateRespondedUsersMapFromMessageContent(i.Message.Content)
 	}
 
 	if i.Type == discordgo.InteractionMessageComponent {
@@ -145,6 +146,12 @@ func CommandCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
 
 func sendUpTheFlare(s *discordgo.Session, guildID string, message string) {
 	fmt.Println("Starting a new SOS call")
+
+	tenMostRecentMessages = append(tenMostRecentMessages, message)
+	if len(tenMostRecentMessages) > 10 {
+		respondedUsers[tenMostRecentMessages[0]] = nil
+		tenMostRecentMessages = tenMostRecentMessages[1:]
+	}
 
 	role, err := FindRoleByName(s, guildID, "Gamer SOS")
 	if err != nil {
@@ -220,4 +227,38 @@ func handleJustChillingVoiceChannelUpdate(s *discordgo.Session, v *discordgo.Voi
 
 	fmt.Println("Sending message to " + userId)
 	sendMessageToUser(s, user.ID, fmt.Sprintf("<@%s> joined the Just Chilling voice channel!", v.UserID))
+}
+
+func generateRespondedUsersMapFromMessageContent(content string) map[string]bool {
+	respondedUsers := make(map[string]bool)
+
+	lines := strings.Split(content, "\n")
+	for _, line := range lines {
+		fmt.Println("Checking line", line)
+
+		if strings.HasPrefix(line, "Joining: ") {
+			users := strings.Split(line[9:], ", ")
+			fmt.Println("Found users joining", users)
+			for _, user := range users {
+				user = strings.TrimSpace(user)
+				user = user[2 : len(user)-1]
+				fmt.Println("Adding user to responded users", user)
+				respondedUsers[user] = true
+			}
+		}
+
+		if strings.HasPrefix(line, "Can't make it: ") {
+			users := strings.Split(line[14:], ", ")
+			fmt.Println("Found users who can't make it", users)
+			for _, user := range users {
+				user = strings.TrimSpace(user)
+				user = user[2 : len(user)-1]
+				fmt.Println("Adding user to responded users", user)
+				respondedUsers[user] = false
+			}
+		}
+	}
+
+	fmt.Println("Generated responded users map from message content", respondedUsers)
+	return respondedUsers
 }
