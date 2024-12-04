@@ -35,19 +35,19 @@ func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 		fmt.Println("error finding gamer SOS channel,", err)
 		return
 	}
-	justChillingVoiceChannel, err := FindOrCreateVoiceChannelByName(s, v.GuildID, "Just Chilling")
-	if err != nil {
-		fmt.Println("error finding Just Chilling channel,", err)
-		return
-	}
 
 	if v.ChannelID == gamerSOSVoiceChannel.ID {
 		handleGamerSOSVoiceChannelUpdate(s, v)
+		return
 	}
 
-	if v.ChannelID == justChillingVoiceChannel.ID {
-		handleJustChillingVoiceChannelUpdate(s, v, justChillingVoiceChannel)
+	voiceChannel, err := s.Channel(v.ChannelID)
+	if err != nil {
+		fmt.Println("error finding voice channel,", err)
+		return
 	}
+
+	handleNotifyUserOnVoiceChannelUpdate(s, v, voiceChannel)
 }
 
 // Check if the message is a Gamer SOS call
@@ -201,32 +201,24 @@ func handleGamerSOSVoiceChannelUpdate(s *discordgo.Session, v *discordgo.VoiceSt
 	sendUpTheFlare(s, v.GuildID, fmt.Sprintf("<@%s> joined the Gamer SOS voice channel!", v.UserID))
 }
 
-func handleJustChillingVoiceChannelUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate, justChillingVoiceChannel *discordgo.Channel) {
-	fmt.Println("Someone joined the Just Chilling voice channel")
+func handleNotifyUserOnVoiceChannelUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate, voiceChannel *discordgo.Channel) {
+	fmt.Println("Someone joined a voice channel")
 	userId := os.Getenv("USER_ID_TO_NOTIFY")
 	user, err := s.User(userId)
+	voiceChannelName := voiceChannel.Name
+
 	if err != nil {
 		fmt.Println("error finding user,", err)
 		return
 	}
 
 	if v.UserID == userId {
-		fmt.Println(userId + " joined the Just Chilling voice channel, skipping")
+		fmt.Println(userId + " joined the voice channel, skipping")
 		return
 	}
 
-	var members = justChillingVoiceChannel.Members
-	fmt.Println("Members in the Just Chilling voice channel", members)
-	for _, member := range members {
-		fmt.Println("Checking member ID", member.UserID)
-		if member.UserID == userId {
-			fmt.Println(userId + " is already in the Just Chilling voice channel")
-			return
-		}
-	}
-
 	fmt.Println("Sending message to " + userId)
-	sendMessageToUser(s, user.ID, fmt.Sprintf("<@%s> joined the Just Chilling voice channel!", v.UserID))
+	sendMessageToUser(s, user.ID, fmt.Sprintf("<@%s> joined the %s voice channel!", v.UserID, voiceChannelName))
 }
 
 func generateRespondedUsersMapFromMessageContent(content string) map[string]bool {
