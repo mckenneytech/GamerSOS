@@ -1,8 +1,8 @@
-FROM golang:1.20.5-bookworm
+FROM golang:1.24-bookworm
 
 WORKDIR /usr/src/app
 
-RUN go install github.com/cosmtrek/air@latest
+RUN go install github.com/air-verse/air@v1.62.0
 
 COPY . .
 RUN go mod tidy
