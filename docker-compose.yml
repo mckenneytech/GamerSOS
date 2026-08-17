@@ -1,8 +1,6 @@
-version: '3.8'
-
 services:
-  app:
-    build: .
-    volumes:
-      - .:/usr/src/app
-    command: air ./src/cmd/bot/main.go
+    app:
+        build: .
+        volumes:
+            - .:/usr/src/app
+        command: air ./src/cmd/bot/main.go

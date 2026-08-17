@@ -11,6 +11,7 @@ func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string)
 	sosChannel, err := FindOrCreateTextChannelByName(s, guildID, "gamer-sos")
 	if err != nil {
 		fmt.Println("Error finding or creating gamer-sos channel:", err)
+		return nil
 	}
 
 	interactableMessage := &discordgo.MessageSend{
@@ -54,8 +55,16 @@ func sendMessageToChannel(s *discordgo.Session, channelID string, richMessage *d
 }
 
 func sendMessageToUser(s *discordgo.Session, userID string, message string) {
-	channel, _ := s.UserChannelCreate(userID)
+	channel, err := s.UserChannelCreate(userID)
+	if err != nil {
+		fmt.Println("Error creating DM channel,", err)
+		return
+	}
 	fmt.Println("Sending message to user ", userID)
 	fmt.Println("Channel ID ", channel.ID)
-	_, _ = s.ChannelMessageSend(channel.ID, message)
+	_, err = s.ChannelMessageSend(channel.ID, message)
+	if err != nil {
+		fmt.Println("Error sending message,", err)
+		return
+	}
 }
