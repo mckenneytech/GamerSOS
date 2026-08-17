@@ -43,7 +43,7 @@ func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 
 	voiceChannel, err := s.Channel(v.ChannelID)
 	if err != nil {
-		fmt.Println("error finding voice channel,", err)
+		fmt.Println("error finding voice channel, ", v.ChannelID, " with error: ", err)
 		return
 	}
 
