@@ -22,7 +22,7 @@ var commandHandlers = map[string]func(s *discordgo.Session, i *discordgo.Interac
 }
 
 func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
-	fmt.Print("Received voice state update")
+	fmt.Println("Received voice state update")
 
 	// Fetch all channels in the guild
 	if v.BeforeUpdate != nil && v.BeforeUpdate.ChannelID == v.ChannelID {
@@ -38,6 +38,11 @@ func VoiceStateUpdate(s *discordgo.Session, v *discordgo.VoiceStateUpdate) {
 
 	if v.ChannelID == gamerSOSVoiceChannel.ID {
 		handleGamerSOSVoiceChannelUpdate(s, v)
+		return
+	}
+
+	if v.ChannelID == "" {
+		fmt.Println("voice channel ID empty, returning")
 		return
 	}
 
