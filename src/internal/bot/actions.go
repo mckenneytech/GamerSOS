@@ -23,7 +23,7 @@ func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string)
 						Label:    "I'm in!",
 						Style:    discordgo.SuccessButton,
 						CustomID: "accept",
-						Emoji: discordgo.ComponentEmoji{
+						Emoji: &discordgo.ComponentEmoji{
 							Name: "🎮",
 						},
 					},
@@ -31,7 +31,7 @@ func sendMessageToGamerSOS(s *discordgo.Session, guildID string, message string)
 						Label:    "Can't make it",
 						Style:    discordgo.DangerButton,
 						CustomID: "reject",
-						Emoji: discordgo.ComponentEmoji{
+						Emoji: &discordgo.ComponentEmoji{
 							Name: "😿",
 						},
 					},
